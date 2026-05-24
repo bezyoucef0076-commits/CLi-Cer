@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"/>
+  <title>Reçu {{ pay.receipt_no }}</title>
+  <style>
+    @page { size: A5; margin: 12mm 14mm; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      font-size: 11px;
+      color: #000;
+      background: #fff;
+      line-height: 1.4;
+    }
+
+    /* ── En-tête ──────────────────────────────────────────────── */
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #000;
+    }
+    .clinic-block .clinic-name {
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+    }
+    .clinic-block .clinic-sub {
+      font-size: 9px;
+      margin-top: 3px;
+      color: #333;
+      line-height: 1.6;
+    }
+    .date-block {
+      text-align: right;
+      font-size: 11px;
+    }
+    .date-block .city-date {
+      font-weight: 700;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .date-block .patient-info {
+      font-size: 10px;
+      line-height: 1.7;
+      text-align: right;
+    }
+    .date-block .patient-name {
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    /* ── N° reçu ──────────────────────────────────────────────── */
+    .receipt-ref {
+      font-size: 13px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #000;
+      padding-bottom: 6px;
+    }
+    .receipt-ref span {
+      font-family: monospace;
+      font-size: 13px;
+    }
+
+    /* ── Tableau principal ────────────────────────────────────── */
+    .inv-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 0;
+    }
+    .inv-table th, .inv-table td {
+      border: 1px solid #000;
+      padding: 5px 8px;
+      vertical-align: top;
+    }
+    .inv-table thead th {
+      background: #f0f0f0;
+      font-weight: 700;
+      font-size: 10px;
+      text-transform: uppercase;
+      text-align: center;
+    }
+    .inv-table thead th:first-child { text-align: left; }
+    .inv-table tbody td.amount { text-align: right; white-space: nowrap; font-weight: 600; }
+    .inv-table tbody td.center { text-align: center; }
+    .inv-table tbody tr.sub-row td { font-size: 9px; color: #555; padding: 2px 8px; border-top: none; }
+    .inv-table tbody tr.sub-row td { border-top: 0; }
+    .inv-table tfoot tr td {
+      border: 1px solid #000;
+      padding: 5px 8px;
+      font-weight: 700;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .inv-table tfoot tr td:first-child {
+      text-align: left;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: .3px;
+    }
+    .inv-table tfoot tr.grand-total td {
+      font-size: 12px;
+      font-weight: 900;
+      background: #f0f0f0;
+    }
+    .inv-table tfoot tr.tiers td { font-weight: 600; }
+
+    /* ── Zone tampon + lettres ────────────────────────────────── */
+    .bottom-area {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #000;
+    }
+    .lettres-block {
+      flex: 1;
+      font-size: 10px;
+    }
+    .lettres-label {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .lettres-text {
+      font-style: italic;
+      border-bottom: 1px dotted #000;
+      padding-bottom: 4px;
+      min-height: 20px;
+    }
+    .stamp-block {
+      text-align: center;
+      width: 90px;
+      flex-shrink: 0;
+    }
+    .stamp-label {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .stamp-box {
+      width: 80px;
+      height: 50px;
+      border: 1.5px solid #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      color: #aaa;
+      border-radius: 4px;
+      margin: 0 auto;
+    }
+
+    /* ── Notes ───────────────────────────────────────────────── */
+    .notes-row {
+      font-size: 9px;
+      font-style: italic;
+      color: #555;
+      margin-top: 6px;
+      border-top: 1px dotted #ccc;
+      padding-top: 4px;
+    }
+
+    /* ── Footer ─────────────────────────────────────────────── */
+    .page-footer {
+      margin-top: 14px;
+      padding-top: 6px;
+      border-top: 1px solid #000;
+      font-size: 9px;
+      color: #333;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* ── Boutons impression ──────────────────────────────────── */
+    .print-actions {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      display: flex;
+      gap: 8px;
+      z-index: 999;
+    }
+    .print-btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: 1.5px solid #000;
+      background: #fff;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .print-btn.primary { background: #000; color: #fff; }
+    @media print { .print-actions { display: none; } }
+  </style>
+</head>
+<body>
+
+<div class="print-actions">
+  <button class="print-btn" onclick="window.print()">Imprimer</button>
+  <a href="/" class="print-btn primary" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">Terminer</a>
+</div>
+
+<!-- ══ EN-TÊTE ═══════════════════════════════════════════════════════════ -->
+<div class="page-header">
+  <div class="clinic-block">
+    <div class="clinic-name">Clinique Cerine Alaa-Med</div>
+    <div class="clinic-sub">
+      Établissement Hospitalier Privé (EHP)<br>
+      Chorfa (Bradaï) — Chlef, Algérie<br>
+      Tél : — &nbsp; Fax : —
+    </div>
+  </div>
+  <div class="date-block">
+    <div class="city-date">Chlef, le {{ pay.paid_at|date:"d/m/Y" }}</div>
+    <div class="patient-info">
+      <div class="patient-name">{{ pay.patient.last_name }} {{ pay.patient.first_name }}</div>
+      Tél : {{ pay.patient.phone }}<br>
+      Régime : <b>{{ pay.get_payer_type_display }}</b>
+      {% if pay.doctor %}<br>Médecin : {{ pay.doctor.full_name }}{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ══ RÉFÉRENCE DU REÇU ══════════════════════════════════════════════════ -->
+<div class="receipt-ref">
+  REÇU N° <span>{{ pay.receipt_no }}</span>
+  &nbsp;&mdash;&nbsp;
+  {{ pay.get_service_type_display|upper }}
+  {% if barcode_url %}
+    <img src="{{ barcode_url }}" alt="" style="height:22px;vertical-align:middle;margin-left:8px">
+  {% endif %}
+</div>
+
+<!-- ══ TABLEAU DES PRESTATIONS ══════════════════════════════════════════ -->
+<table class="inv-table">
+  <thead>
+    <tr>
+      <th>Désignation</th>
+      <th style="width:50px;text-align:center">Qté</th>
+      <th style="width:90px;text-align:right">P.U. (DA)</th>
+      <th style="width:90px;text-align:right">Total (DA)</th>
+    </tr>
+  </thead>
+  <tbody>
+
+  {% if acc_detail %}
+    {% if acc_detail.salle %}
+    <tr>
+      <td>Salle d'accouchement / Bloc opératoire</td>
+      <td class="center">1</td>
+      <td class="amount">{{ acc_detail.salle }}</td>
+      <td class="amount">{{ acc_detail.salle }}</td>
+    </tr>
+    {% endif %}
+
+    {% if acc_detail.nb_nuits %}
+    <tr>
+      <td>Séjour hospitalier</td>
+      <td class="center">{{ acc_detail.nb_nuits }}</td>
+      <td class="amount">{{ acc_detail.tarif_nuit }}</td>
+      <td class="amount">{% widthratio acc_detail.nb_nuits 1 acc_detail.tarif_nuit %}</td>
+    </tr>
+    <tr class="sub-row">
+      <td colspan="4">{{ acc_detail.nb_nuits }} nuit{% if acc_detail.nb_nuits > 1 %}s{% endif %} × {{ acc_detail.tarif_nuit }} DA / nuit</td>
+    </tr>
+    {% endif %}
+
+    {% if acc_detail.anesthesie %}
+    <tr>
+      <td>Frais d'anesthésie</td>
+      <td class="center">1</td>
+      <td class="amount">{{ acc_detail.anesthesie }}</td>
+      <td class="amount">{{ acc_detail.anesthesie }}</td>
+    </tr>
+    {% endif %}
+
+    {% if acc_detail.sage_femme %}
+    <tr>
+      <td>Honoraires sage-femme</td>
+      <td class="center">1</td>
+      <td class="amount">{{ acc_detail.sage_femme }}</td>
+      <td class="amount">{{ acc_detail.sage_femme }}</td>
+    </tr>
+    {% endif %}
+
+    {% if acc_detail.medicaments %}
+    <tr>
+      <td>Médicaments &amp; consommables</td>
+      <td class="center">1</td>
+      <td class="amount">{{ acc_detail.medicaments }}</td>
+      <td class="amount">{{ acc_detail.medicaments }}</td>
+    </tr>
+    {% endif %}
+
+    {% if acc_detail.frais_admin %}
+    <tr>
+      <td>Frais administratifs (dossier)</td>
+      <td class="center">1</td>
+      <td class="amount">{{ acc_detail.frais_admin }}</td>
+      <td class="amount">{{ acc_detail.frais_admin }}</td>
+    </tr>
+    {% endif %}
+
+    {% if acc_detail.certificat_naissance %}
+    <tr>
+      <td>Certificat de naissance</td>
+      <td class="center">1</td>
+      <td class="amount">{{ acc_detail.certificat_naissance }}</td>
+      <td class="amount">{{ acc_detail.certificat_naissance }}</td>
+    </tr>
+    {% endif %}
+
+    {% if acc_detail.frais_chifa %}
+    <tr>
+      <td>Frais dossier Chifa / Militaire</td>
+      <td class="center">1</td>
+      <td class="amount">{{ acc_detail.frais_chifa }}</td>
+      <td class="amount">{{ acc_detail.frais_chifa }}</td>
+    </tr>
+    {% endif %}
+
+  {% else %}
+    <!-- Service standard ou analyses -->
+    <tr>
+      <td>
+        <b>{{ pay.get_service_type_display }}</b>
+        {% if pay.doctor %}<br><span style="font-size:10px;color:#555">Dr. {{ pay.doctor.full_name }}</span>{% endif %}
+        {% if pay.third_party_note %}<br><span style="font-size:10px;color:#555">Tiers payant : {{ pay.third_party_note }}</span>{% endif %}
+      </td>
+      <td class="center">1</td>
+      <td class="amount">{{ pay.amount_total }}</td>
+      <td class="amount">{{ pay.amount_total }}</td>
+    </tr>
+    {% for it in items %}
+    <tr>
+      <td style="padding-left:18px">— {{ it.lab_test.name|default:it.label }}</td>
+      <td class="center">1</td>
+      <td class="amount">{{ it.amount }}</td>
+      <td class="amount">{{ it.amount }}</td>
+    </tr>
+    {% endfor %}
+  {% endif %}
+
+  </tbody>
+  <tfoot>
+    <!-- Part patient / tiers -->
+    {% if pay.payer_type != "NORMAL" %}
+    <tr class="tiers">
+      <td colspan="3">Part patient (payée ce jour)</td>
+      <td>{{ pay.amount_patient }}</td>
+    </tr>
+    <tr class="tiers">
+      <td colspan="3">Part tiers payant ({{ pay.get_payer_type_display }}{% if pay.third_party_note %} — {{ pay.third_party_note }}{% endif %})</td>
+      <td>{{ pay.amount_third_party }}</td>
+    </tr>
+    {% endif %}
+    <!-- Total -->
+    <tr class="grand-total">
+      <td colspan="3">MONTANT TOTAL</td>
+      <td>{{ pay.amount_total }}</td>
+    </tr>
+  </tfoot>
+</table>
+
+{% if acc_detail.notes %}
+<div class="notes-row">Observations : {{ acc_detail.notes }}</div>
+{% endif %}
+
+<!-- ══ BAS DE PAGE : LETTRES + TAMPON ═════════════════════════════════════ -->
+<div class="bottom-area">
+  <div class="lettres-block">
+    <div class="lettres-label">Arrêtée la présente quittance à la somme de :</div>
+    <div class="lettres-text">{{ montant_lettres }}</div>
+    <div style="margin-top:10px;font-size:9px;color:#555">
+      Établi par : <b>{{ pay.created_by.username }}</b> — le {{ pay.paid_at|date:"d/m/Y à H:i" }}
+    </div>
+  </div>
+  <div class="stamp-block">
+    <div class="stamp-label">Signature &amp; cachet</div>
+    <div class="stamp-box">Cachet<br>clinique</div>
+  </div>
+</div>
+
+<!-- ══ PIED DE PAGE ═══════════════════════════════════════════════════════ -->
+<div class="page-footer">
+  <span>Clinique Cerine Alaa-Med — EHP — Chorfa (Bradaï), Chlef</span>
+  <span>Reçu N° {{ pay.receipt_no }}</span>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>{{ CLINIC_NAME }}</title>
+  <link rel="stylesheet" href="/static/app.css"/>
+</head>
+<body>
+
+<!-- Overlay ferme la sidebar sur mobile -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">🏥</div>
+      <div>
+        <div class="brand-title">{{ CLINIC_NAME }}</div>
+        <div class="brand-sub">Local · PC</div>
+      </div>
+    </div>
+
+    {% if user.is_authenticated %}
+    <nav class="nav">
+      {% if "PHARMACIE" in USER_GROUPS and "RECEPTION" not in USER_GROUPS and "ADMIN" not in USER_GROUPS and "GERANT" not in USER_GROUPS %}
+      <a class="nav-item" href="/pharmacie/" onclick="closeSidebar()">🏠 Accueil Pharmacie</a>
+      {% else %}
+      <a class="nav-item" href="/" onclick="closeSidebar()">📊 Dashboard</a>
+      {% endif %}
+
+      {% if "RECEPTION" in USER_GROUPS or "ADMIN" in USER_GROUPS or "GERANT" in USER_GROUPS %}
+      <div class="nav-section">Réception</div>
+      <a class="nav-item" href="/patients/" onclick="closeSidebar()">👤 Patients</a>
+      <a class="nav-item" href="/rdv/" onclick="closeSidebar()">📅 Rendez-vous</a>
+      <a class="nav-item" href="/encaissements/" onclick="closeSidebar()">💰 Encaissements</a>
+      <a class="nav-item" href="/encaissements/caisse/" style="font-weight:700;color:var(--accent2)" onclick="closeSidebar()">🏦 Caisse (auto)</a>
+      <div class="nav-section">Dossiers Médicaux</div>
+      <a class="nav-item" href="/dossiers/" onclick="closeSidebar()">🗂️ Dossiers Maternité</a>
+      <a class="nav-item" href="/examens/" onclick="closeSidebar()">🔬 Examens</a>
+      <div class="nav-section">Stock & Pharmacie</div>
+      <a class="nav-item" href="/stock/achats/" onclick="closeSidebar()">📦 Achats (BR)</a>
+      <a class="nav-item" href="/stock/fournisseurs/" onclick="closeSidebar()">🏭 Fournisseurs</a>
+      <a class="nav-item" href="/pharmacie/" onclick="closeSidebar()">💊 Pharmacie</a>
+      {% endif %}
+
+      {% if "PHARMACIE" in USER_GROUPS and "RECEPTION" not in USER_GROUPS and "ADMIN" not in USER_GROUPS and "GERANT" not in USER_GROUPS %}
+      <div class="nav-section">Pharmacie</div>
+      <a class="nav-item" href="/pharmacie/" onclick="closeSidebar()">💊 Stock & Mouvements</a>
+      <a class="nav-item" href="/pharmacie/mouvement/new/" onclick="closeSidebar()">📤 Nouveau mouvement</a>
+      <a class="nav-item" href="/pharmacie/medicaments/" onclick="closeSidebar()">📋 Liste médicaments</a>
+      {% endif %}
+
+      {% if "GERANT" in USER_GROUPS or "ADMIN" in USER_GROUPS %}
+      <div class="nav-section">Finance & RH</div>
+      <a class="nav-item" href="/finance/caisse/" style="font-weight:700" onclick="closeSidebar()">💵 Solde de caisse</a>
+      <a class="nav-item" href="/depenses/" onclick="closeSidebar()">📤 Dépenses</a>
+      <a class="nav-item" href="/rapports/" onclick="closeSidebar()">📈 Rapports</a>
+      <a class="nav-item" href="/rh/salaires/" onclick="closeSidebar()">💼 Salaires</a>
+      <a class="nav-item" href="/rh/employes/" onclick="closeSidebar()">👥 Employés</a>
+      <a class="nav-item" href="/medecins-ambulants/" onclick="closeSidebar()">👨‍⚕️ Médecins ambulatoires</a>
+      {% endif %}
+
+      {% if "ADMIN" in USER_GROUPS %}
+      <div class="nav-section">Administration</div>
+      <a class="nav-item" href="/parametres/" onclick="closeSidebar()">⚙️ Paramètres</a>
+      <a class="nav-item" href="/admin/" onclick="closeSidebar()">🔧 Admin Django</a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="userchip">
+        <div class="avatar">👤</div>
+        <div>
+          <div class="u-name">{{ user.username }}</div>
+          <div class="u-sub">{% for g in USER_GROUPS %}{{ g }}{% if not forloop.last %} · {% endif %}{% endfor %}</div>
+        </div>
+      </div>
+      <a class="btn" href="/logout/" style="width:100%;justify-content:center">Se déconnecter</a>
+    </div>
+    {% endif %}
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <!-- Hamburger (mobile uniquement) -->
+      <button class="menu-btn" type="button" onclick="openSidebar()" aria-label="Menu">☰</button>
+
+      <div class="topbar-title">{% block title %}{% endblock %}</div>
+      <div class="topbar-actions">
+        {% block actions %}{% endblock %}
+        <button class="theme-chip" type="button" onclick="toggleTheme()">☀︎ / ☾</button>
+      </div>
+      <script>
+(function(){
+  const key = "ccam_theme";
+  const saved = localStorage.getItem(key) || "dark";
+  document.documentElement.setAttribute("data-theme", saved);
+  window.toggleTheme = function(){
+    const cur = document.documentElement.getAttribute("data-theme") || "dark";
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem(key, next);
+  };
+})();
+      </script>
+    </header>
+
+    <section class="content">
+      {% if messages %}
+      <div class="messages">
+        {% for m in messages %}
+        <div class="msg msg-{{ m.tags }}">{{ m }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </section>
+  </main>
+</div>
+
+<script>
+// ── Sidebar mobile ──────────────────────────────────────────────
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('mobile-open');
+  document.getElementById('sidebarOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('mobile-open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+// Fermer avec Escape
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+// ── Tri de tableau universel ────────────────────────────────────
+(function () {
+  function getCellVal(row, idx) {
+    const td = row.querySelectorAll('td')[idx];
+    if (!td) return '';
+    // Prefer data-val attribute (pre-formatted dates)
+    return (td.dataset.val || td.innerText || td.textContent || '').trim();
+  }
+  function comparer(idx, asc, type) {
+    return function (a, b) {
+      const va = getCellVal(a, idx);
+      const vb = getCellVal(b, idx);
+      if (type === 'num') {
+        return (parseFloat(va.replace(/[^\d.,-]/g,'').replace(',','.')) || 0) -
+               (parseFloat(vb.replace(/[^\d.,-]/g,'').replace(',','.')) || 0);
+      }
+      if (type === 'date') {
+        // ISO dates (YYYY-MM-DD) sort lexicographically
+        return va < vb ? -1 : va > vb ? 1 : 0;
+      }
+      return va.localeCompare(vb, 'fr', { sensitivity: 'base' });
+    };
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('table.sortable').forEach(function (tbl) {
+      tbl.querySelectorAll('thead th[data-sort]').forEach(function (th, colIdx) {
+        th.addEventListener('click', function () {
+          const asc = !th.classList.contains('asc');
+          // Reset all headers
+          tbl.querySelectorAll('thead th').forEach(h => h.classList.remove('asc','desc'));
+          th.classList.add(asc ? 'asc' : 'desc');
+          const tbody = tbl.querySelector('tbody');
+          const rows = Array.from(tbody.querySelectorAll('tr')).filter(r => r.querySelectorAll('td').length > 1);
+          rows.sort(comparer(colIdx, asc, th.dataset.sort || 'text'));
+          if (!asc) rows.reverse();
+          rows.forEach(r => tbody.appendChild(r));
+        });
+      });
+    });
+  });
+})();
+
+// ── Touche Entrée : champ suivant (ou sélection autocomplete) ──
+document.addEventListener('keydown', function(e) {
+  if (e.key !== 'Enter') return;
+  var el = e.target;
+  if (el.tagName === 'TEXTAREA') return;
+  var type = (el.type || '').toLowerCase();
+  if (['submit','button','checkbox','radio','file','reset'].includes(type)) return;
+  if (!['INPUT','SELECT'].includes(el.tagName)) return;
+
+  // Cas 1 : autocomplete ouvert → sélectionner le premier item visible
+  var parentEl = el.parentElement;
+  if (parentEl) {
+    var drop = parentEl.querySelector('.cf-ac-dropdown.open');
+    if (drop) {
+      var first = Array.from(drop.querySelectorAll('.cf-ac-item')).find(function(i) {
+        return i.style.display !== 'none' && i.offsetParent !== null;
+      });
+      if (first) { e.preventDefault(); first.click(); return; }
+    }
+  }
+
+  var form = el.closest('form');
+  if (!form) return;
+
+  // Cas 2 : formulaire à champ unique → laisser Entrée soumettre
+  var allFields = form.querySelectorAll(
+    'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=checkbox]):not([type=radio]):not([disabled]),' +
+    'select:not([disabled])');
+  if (allFields.length <= 1) return;
+
+  // Cas 3 : formulaire multi-champs → passer au champ suivant visible
+  var focusable = Array.from(form.querySelectorAll(
+    'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=checkbox]):not([type=radio]):not([disabled]),' +
+    'select:not([disabled])'
+  )).filter(function(f) { return f.offsetParent !== null; });
+
+  var idx = focusable.indexOf(el);
+  if (idx >= 0 && idx < focusable.length - 1) {
+    e.preventDefault();
+    focusable[idx + 1].focus();
+  }
+  // Dernier champ : laisser le comportement par défaut (soumission)
+});
+
+// ── Payment items ───────────────────────────────────────────────
+function addRow() {
+  const tmpl = document.getElementById('itemRowTemplate');
+  if (!tmpl) return;
+  const container = document.getElementById('itemsContainer');
+  const node = tmpl.content.cloneNode(true);
+  container.appendChild(node);
+}
+function removeRow(btn) {
+  const row = btn.closest('.row');
+  if (row) row.remove();
+  calcTotal();
+}
+function calcTotal() {
+  const inputs = document.querySelectorAll('input[name="item_amount[]"]');
+  let total = 0;
+  inputs.forEach(i => {
+    const n = parseFloat((i.value || '0').replace(',', '.'));
+    if (!isNaN(n)) total += n;
+  });
+  const out = document.getElementById('calcTotalOut');
+  if (out) out.textContent = total.toFixed(2);
+}
+</script>
+</body>
+</html>
