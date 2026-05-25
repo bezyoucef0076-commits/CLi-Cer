@@ -17,12 +17,12 @@ else:
         "biz-production-22f5.up.railway.app",
         "localhost",
         "127.0.0.1",
-        ".railway.app",
+        ".netlify.app",
     ]
 
 CSRF_TRUSTED_ORIGINS = [
     "https://biz-production-22f5.up.railway.app",
-    "https://*.railway.app",
+    "https://*.netlify.app",
     "http://localhost:8000",
     "http://127.0.0.1:8000",
 ]
